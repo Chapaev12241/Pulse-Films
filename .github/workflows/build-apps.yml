@@ -15,9 +15,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Pulse-Films-AltStore
-          path: ../apps/*.ipa
+          path: release/*.ipa
   desktop:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: macos-15
@@ -39,4 +40,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Pulse-Films-${{ matrix.os }}
-          path: ../apps/*
+          path: |
+            release/*.dmg
+            release/*.exe

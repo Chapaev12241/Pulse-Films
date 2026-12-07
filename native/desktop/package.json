@@ -17,7 +17,7 @@
     "appId": "com.pulse.films",
     "productName": "Pulse Films",
     "directories": {
-      "output": "../../../apps"
+      "output": "../../release"
     },
     "files": [
       "main.cjs",

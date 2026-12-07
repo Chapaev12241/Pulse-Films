@@ -15,6 +15,6 @@ for scale,size in [(2,120),(3,180)]:
  import subprocess
  subprocess.run(['sips','-z',str(size),str(size),'../../web/icon-512.png','--out',str(app/f'AppIcon60x60@{scale}x.png')],check=True,stdout=subprocess.DEVNULL)
 PY
-mkdir -p ../../../apps
-(cd build && zip -qry ../../../../apps/Pulse-Films-1.5.0-AltStore.ipa Payload)
+mkdir -p ../../release
+(cd build && zip -qry ../../../release/Pulse-Films-1.5.0-AltStore.ipa Payload)
 echo 'Unsigned IPA prepared for AltStore Classic signing.'
