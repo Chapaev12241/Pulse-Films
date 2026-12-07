@@ -1,0 +1,42 @@
+name: Pulse Films applications
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['native/**', 'web/icon-512.png', '.github/workflows/build-apps.yml']
+permissions:
+  contents: read
+jobs:
+  iphone:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash native/ios/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pulse-Films-AltStore
+          path: ../apps/*.ipa
+  desktop:
+    strategy:
+      matrix:
+        include:
+          - os: macos-15
+            target: '--mac dmg --universal'
+          - os: windows-latest
+            target: '--win nsis --x64'
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: native/desktop
+      - run: npx electron-builder ${{ matrix.target }} --publish never
+        working-directory: native/desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pulse-Films-${{ matrix.os }}
+          path: ../apps/*

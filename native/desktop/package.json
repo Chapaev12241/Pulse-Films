@@ -1,0 +1,41 @@
+{
+  "name": "pulse-films-desktop",
+  "version": "1.5.0",
+  "private": true,
+  "description": "Pulse Films cinema application",
+  "author": "Pulse",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "package": "electron-builder --mac zip --win zip --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.3.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.pulse.films",
+    "productName": "Pulse Films",
+    "directories": {
+      "output": "../../../apps"
+    },
+    "files": [
+      "main.cjs",
+      "package.json",
+      "assets/**"
+    ],
+    "mac": {
+      "category": "public.app-category.entertainment",
+      "target": [
+        "zip"
+      ],
+      "icon": "assets/icon.icns"
+    },
+    "win": {
+      "target": [
+        "zip"
+      ],
+      "icon": "assets/icon.png"
+    }
+  }
+}
