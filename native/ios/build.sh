@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 SDK=$(xcrun --sdk iphoneos --show-sdk-path) || { echo 'Install full Xcode and select it with xcode-select first.' >&2; exit 1; }
 mkdir -p build/Payload/PulseFilms.app
 APP=build/Payload/PulseFilms.app
-xcrun --sdk iphoneos clang -arch arm64 -isysroot "$SDK" -miphoneos-version-min=15.0 -fobjc-arc -O2 main.m -framework UIKit -framework WebKit -framework Foundation -o "$APP/PulseFilms"
+xcrun --sdk iphoneos clang -arch arm64 -isysroot "$SDK" -miphoneos-version-min=15.0 -fobjc-arc -O2 main.m -framework UIKit -framework WebKit -framework Foundation -framework CoreGraphics -o "$APP/PulseFilms"
 python3 - <<'PY'
 import plistlib,shutil
 from pathlib import Path
