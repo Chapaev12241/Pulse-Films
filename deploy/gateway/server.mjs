@@ -4,20 +4,21 @@ import {pathToFileURL} from 'node:url';
 const SITE='https://pulse-films-mb-20261207.desyatnichenkoiosyf2.chatgpt.site';
 const MUSIC='https://pulse-vibe-music.desyatnichenkoiosyf2.chatgpt.site';
 const hop=new Set(['connection','keep-alive','proxy-authenticate','proxy-authorization','te','trailer','transfer-encoding','upgrade']);
-export function createGateway({upstream=SITE,publicOrigin,musicOrigin=MUSIC}={}) {
- const origin=new URL(publicOrigin).origin, base=new URL(upstream), music=new URL(musicOrigin);
+export function createGateway({upstream=SITE,publicOrigin,musicOrigin=MUSIC,relayOrigin}={}) {
+ const origin=new URL(publicOrigin).origin, base=new URL(relayOrigin||upstream), music=new URL(musicOrigin);
  return http.createServer((req,res)=>{
   if(!req.url.startsWith('/')||req.url.startsWith('//')){res.writeHead(400);return res.end();}
   const path=new URL(req.url,'http://gateway.invalid');
   if(path.pathname==='/healthz'){res.writeHead(200,{'Content-Type':'text/plain'});return res.end('ok');}
   if(!['GET','HEAD','POST','PUT','PATCH','DELETE','OPTIONS'].includes(req.method)){res.writeHead(405);return res.end();}
   if(!['GET','HEAD','OPTIONS'].includes(req.method)&&req.headers.origin!==origin){res.writeHead(403);return res.end('Недопустимый источник запроса');}
-  const avatar=path.pathname.startsWith('/pulse-avatar/');
+  const avatar=!relayOrigin&&path.pathname.startsWith('/pulse-avatar/');
   if(avatar&&!['GET','HEAD'].includes(req.method)){res.writeHead(405);return res.end();}
   const target=new URL((avatar?music:base).origin+(avatar?'/api/avatar/'+path.pathname.slice('/pulse-avatar/'.length):path.pathname));target.search=path.search;
   const headers={};for(const [k,v] of Object.entries(req.headers))if(['accept','accept-language','content-type','content-length','cookie','authorization','range','if-range','if-none-match','if-modified-since','origin','referer'].includes(k))headers[k]=v;
+  if(relayOrigin)headers['bypass-tunnel-reminder']='Pulse Films';
   headers.host=target.host;headers['accept-encoding']='identity';headers['user-agent']='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
-  if(headers.origin)headers.origin=base.origin;
+  if(headers.origin)headers.origin=relayOrigin?origin:base.origin;
   if(headers.referer)headers.referer=base.origin+'/';
   if(avatar){delete headers.cookie;delete headers.authorization;delete headers.origin;delete headers.referer;}
   const client=target.protocol==='https:'?https:http;
@@ -38,5 +39,5 @@ export function createGateway({upstream=SITE,publicOrigin,musicOrigin=MUSIC}={})
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  if(!process.env.PUBLIC_ORIGIN)throw Error('Set PUBLIC_ORIGIN to the public HTTPS address');
  const publicUrl=new URL(process.env.PUBLIC_ORIGIN);if(publicUrl.protocol!=='https:'&&!['127.0.0.1','localhost'].includes(publicUrl.hostname))throw Error('PUBLIC_ORIGIN must use HTTPS');
- createGateway({publicOrigin:publicUrl.origin}).listen(Number(process.env.PORT)||8080,'0.0.0.0',()=>console.log('Pulse Films gateway listening'));
+ createGateway({publicOrigin:publicUrl.origin,relayOrigin:process.env.UPSTREAM_RELAY}).listen(Number(process.env.PORT)||8080,'0.0.0.0',()=>console.log('Pulse Films gateway listening'));
 }

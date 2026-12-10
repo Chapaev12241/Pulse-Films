@@ -16,3 +16,7 @@ test('gateway preserves playback, sessions and CSRF boundary',async()=>{
  r=await fetch(url+'//evil.example/hello');assert.equal(r.status,400);
  }finally{gateway.closeAllConnections();upstream.closeAllConnections();await Promise.all([new Promise(r=>gateway.close(r)),new Promise(r=>upstream.close(r))]);}
 });
+test('relay hop preserves the validated public origin',async()=>{
+ let seen;const relay=http.createServer((req,res)=>{seen=req.headers;res.end('ok');});const relayOrigin=await listen(relay),gateway=createGateway({relayOrigin,publicOrigin:'https://films.example'}),url=await listen(gateway);
+ try{const r=await fetch(url+'/api/account/login',{method:'POST',headers:{Origin:'https://films.example'}});assert.equal(r.status,200);assert.equal(seen.origin,'https://films.example');assert.equal(seen['bypass-tunnel-reminder'],'Pulse Films');}finally{gateway.closeAllConnections();relay.closeAllConnections();await Promise.all([new Promise(r=>gateway.close(r)),new Promise(r=>relay.close(r))]);}
+});
