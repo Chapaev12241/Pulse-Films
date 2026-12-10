@@ -14,9 +14,9 @@ export function createGateway({upstream=SITE,publicOrigin,musicOrigin=MUSIC,rela
   if(!['GET','HEAD','OPTIONS'].includes(req.method)&&req.headers.origin!==origin){res.writeHead(403);return res.end('Недопустимый источник запроса');}
   const avatar=!relayOrigin&&path.pathname.startsWith('/pulse-avatar/');
   if(avatar&&!['GET','HEAD'].includes(req.method)){res.writeHead(405);return res.end();}
-  const target=new URL((avatar?music:base).origin+(avatar?'/api/avatar/'+path.pathname.slice('/pulse-avatar/'.length):path.pathname));target.search=path.search;
+  const target=new URL((avatar?music:base).origin+(avatar?'/api/avatar/'+path.pathname.slice('/pulse-avatar/'.length):(relayOrigin?base.pathname.replace(/\/$/,''):'')+path.pathname));target.search=path.search;
   const headers={};for(const [k,v] of Object.entries(req.headers))if(['accept','accept-language','content-type','content-length','cookie','authorization','range','if-range','if-none-match','if-modified-since','origin','referer'].includes(k))headers[k]=v;
-  if(relayOrigin)headers['bypass-tunnel-reminder']='Pulse Films';
+  if(relayOrigin){headers['bypass-tunnel-reminder']='Pulse Films';headers['X-Pinggy-No-Screen']='1';}
   headers.host=target.host;headers['accept-encoding']='identity';headers['user-agent']='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
   if(headers.origin)headers.origin=relayOrigin?origin:base.origin;
   if(headers.referer)headers.referer=base.origin+'/';
