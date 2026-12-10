@@ -2,7 +2,7 @@ const MUSIC='https://pulse-vibe-music.desyatnichenkoiosyf2.chatgpt.site';
 const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
 const reply=(body,status=200,extra={})=>new Response(JSON.stringify(body),{status,headers:{...headers,...extra}});
 function token(request){return request.headers.get('Cookie')?.match(/(?:^|; )pulse_session=([a-f0-9]{64})(?:;|$)/)?.[1]||'';}
-async function music(path,session,options={}){const r=await fetch(MUSIC+path,{...options,headers:{'Content-Type':'application/json',...(session?{Authorization:'Bearer '+session}:{}),...options.headers},signal:AbortSignal.timeout(15000),redirect:'error'});const d=await r.json();if(!r.ok)throw Object.assign(Error(d.error||'Pulse временно недоступен'),{status:r.status});return d;}
+async function music(path,session,options={}){const r=await fetch(MUSIC+path,{...options,headers:{'Content-Type':'application/json',...(session?{Authorization:'Bearer '+session}:{}),...options.headers},signal:AbortSignal.timeout(15000),redirect:'manual'});if(r.status>=300&&r.status<400)throw Error('Сервер аккаунтов временно недоступен');const d=await r.json();if(!r.ok)throw Object.assign(Error(d.error||'Pulse временно недоступен'),{status:r.status});return d;}
 const cookie=t=>'pulse_session='+t+'; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age='+(t?2592000:0);
 async function identity(session){if(!session)return null;const d=await music('/api/auth/me',session);return d.authenticated?d.user:null;}
 export async function accountsApi(request,env){const u=new URL(request.url);if(!u.pathname.startsWith('/api/account/'))return null;
