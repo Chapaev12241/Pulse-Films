@@ -16,7 +16,7 @@ export function createGateway({upstream=SITE,publicOrigin,musicOrigin=MUSIC}={})
   if(avatar&&!['GET','HEAD'].includes(req.method)){res.writeHead(405);return res.end();}
   const target=new URL((avatar?music:base).origin+(avatar?'/api/avatar/'+path.pathname.slice('/pulse-avatar/'.length):path.pathname));target.search=path.search;
   const headers={};for(const [k,v] of Object.entries(req.headers))if(!hop.has(k)&&!['host','forwarded','x-forwarded-host','x-forwarded-proto','accept-encoding'].includes(k))headers[k]=v;
-  headers.host=target.host;headers['accept-encoding']='identity';
+  headers.host=target.host;headers['accept-encoding']='identity';headers['user-agent']='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
   if(headers.origin)headers.origin=base.origin;
   if(headers.referer)headers.referer=base.origin+'/';
   if(avatar){delete headers.cookie;delete headers.authorization;delete headers.origin;delete headers.referer;}
