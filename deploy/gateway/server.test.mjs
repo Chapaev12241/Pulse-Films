@@ -20,3 +20,7 @@ test('relay hop preserves the validated public origin',async()=>{
  let seen;const relay=http.createServer((req,res)=>{seen=req.headers;res.end('ok');});const relayOrigin=await listen(relay),gateway=createGateway({relayOrigin,publicOrigin:'https://films.example'}),url=await listen(gateway);
  try{const r=await fetch(url+'/api/account/login',{method:'POST',headers:{Origin:'https://films.example'}});assert.equal(r.status,200);assert.equal(seen.origin,'https://films.example');assert.equal(seen['bypass-tunnel-reminder'],'Pulse Films');}finally{gateway.closeAllConnections();relay.closeAllConnections();await Promise.all([new Promise(r=>gateway.close(r)),new Promise(r=>relay.close(r))]);}
 });
+test('relay registration requires its key and accepts only bridge hosts',async()=>{
+ const s=createGateway({publicOrigin:'https://films.example',registrationKey:'fixture-secret'}),url=await listen(s);
+ try{let r=await fetch(url+'/internal/relay',{method:'POST',body:'{}'});assert.equal(r.status,403);r=await fetch(url+'/internal/relay',{method:'POST',headers:{'x-pulse-relay-key':'fixture-secret'},body:JSON.stringify({origin:'https://evil.example'})});assert.equal(r.status,400);r=await fetch(url+'/internal/relay',{method:'POST',headers:{'x-pulse-relay-key':'fixture-secret'},body:JSON.stringify({origin:'https://test.run.pinggy-free.link'})});assert.equal(r.status,200);}finally{s.closeAllConnections();await new Promise(r=>s.close(r));}
+});
