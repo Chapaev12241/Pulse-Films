@@ -1,0 +1,42 @@
+import http from 'node:http';
+import https from 'node:https';
+import {pathToFileURL} from 'node:url';
+const SITE='https://pulse-films-mb-20261207.desyatnichenkoiosyf2.chatgpt.site';
+const MUSIC='https://pulse-vibe-music.desyatnichenkoiosyf2.chatgpt.site';
+const hop=new Set(['connection','keep-alive','proxy-authenticate','proxy-authorization','te','trailer','transfer-encoding','upgrade']);
+export function createGateway({upstream=SITE,publicOrigin,musicOrigin=MUSIC}={}) {
+ const origin=new URL(publicOrigin).origin, base=new URL(upstream), music=new URL(musicOrigin);
+ return http.createServer((req,res)=>{
+  if(!req.url.startsWith('/')||req.url.startsWith('//')){res.writeHead(400);return res.end();}
+  const path=new URL(req.url,'http://gateway.invalid');
+  if(path.pathname==='/healthz'){res.writeHead(200,{'Content-Type':'text/plain'});return res.end('ok');}
+  if(!['GET','HEAD','POST','PUT','PATCH','DELETE','OPTIONS'].includes(req.method)){res.writeHead(405);return res.end();}
+  if(!['GET','HEAD','OPTIONS'].includes(req.method)&&req.headers.origin!==origin){res.writeHead(403);return res.end('Недопустимый источник запроса');}
+  const avatar=path.pathname.startsWith('/pulse-avatar/');
+  if(avatar&&!['GET','HEAD'].includes(req.method)){res.writeHead(405);return res.end();}
+  const target=new URL((avatar?music:base).origin+(avatar?'/api/avatar/'+path.pathname.slice('/pulse-avatar/'.length):path.pathname));target.search=path.search;
+  const headers={};for(const [k,v] of Object.entries(req.headers))if(!hop.has(k)&&!['host','forwarded','x-forwarded-host','x-forwarded-proto','accept-encoding'].includes(k))headers[k]=v;
+  headers.host=target.host;headers['accept-encoding']='identity';
+  if(headers.origin)headers.origin=base.origin;
+  if(headers.referer)headers.referer=base.origin+'/';
+  if(avatar){delete headers.cookie;delete headers.authorization;delete headers.origin;delete headers.referer;}
+  const client=target.protocol==='https:'?https:http;
+  const upstreamReq=client.request(target,{method:req.method,headers},up=>{
+   clearTimeout(timer);
+   const out={};for(const [k,v] of Object.entries(up.headers))if(!hop.has(k))out[k]=v;
+   if(out.location){const location=new URL(out.location,target);if(location.origin===base.origin)out.location=origin+location.pathname+location.search+location.hash;}
+   const patch=!avatar&&path.pathname==='/account.js'&&up.statusCode===200;
+   if(patch){delete out['content-length'];delete out.etag;delete out['content-encoding'];out['cache-control']='no-store';const chunks=[];let size=0;up.on('data',c=>{size+=c.length;if(size>1024*1024)up.destroy(Error('Asset too large'));else chunks.push(c);});up.on('end',()=>{res.writeHead(up.statusCode,out);res.end(Buffer.concat(chunks).toString().replaceAll(MUSIC+'/api/avatar/','/pulse-avatar/'));});}
+   else{res.writeHead(up.statusCode,out);up.pipe(res);}
+   up.on('error',()=>res.destroy());
+  });
+  const timer=setTimeout(()=>upstreamReq.destroy(Error('Upstream timeout')),30000);
+  upstreamReq.on('error',()=>{clearTimeout(timer);if(!res.headersSent){res.writeHead(502,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'});res.end('Сервер временно недоступен. Попробуйте ещё раз.');}else res.destroy();});
+  res.on('close',()=>upstreamReq.destroy());req.pipe(upstreamReq);
+ });
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ if(!process.env.PUBLIC_ORIGIN)throw Error('Set PUBLIC_ORIGIN to the public HTTPS address');
+ const publicUrl=new URL(process.env.PUBLIC_ORIGIN);if(publicUrl.protocol!=='https:'&&!['127.0.0.1','localhost'].includes(publicUrl.hostname))throw Error('PUBLIC_ORIGIN must use HTTPS');
+ createGateway({publicOrigin:publicUrl.origin}).listen(Number(process.env.PORT)||8080,'0.0.0.0',()=>console.log('Pulse Films gateway listening'));
+}
