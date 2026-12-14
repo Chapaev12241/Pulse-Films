@@ -1,4 +1,4 @@
-name: Pulse Films iPhone
+name: Pulse Films iPhone 1.6.1
 on:
   workflow_dispatch:
   push:

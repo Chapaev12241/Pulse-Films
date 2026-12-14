@@ -10,3 +10,11 @@ await cp('../../web','dist/web',{recursive:true});
 import {readFile} from 'node:fs/promises';
 const player=await readFile('dist/web/app.js','utf8');
 if(player.includes('hls.nextLoadLevel=value'))throw Error('Stale player with temporary quality selection');
+// Some compute runtimes package only the entry module. Include the public UI there too.
+import {readdir} from 'node:fs/promises';
+const packed={};
+for(const file of await readdir('dist/web',{recursive:true})){
+ if(!/^[a-zA-Z0-9_./-]+\.(?:html|css|js|ttf|svg|png|jpg|webmanifest)$/.test(file)||file.startsWith('media/'))continue;
+ packed[file]=(await readFile('dist/web/'+file)).toString('base64');
+}
+await writeFile('dist/server.mjs',(await readFile('server.mjs','utf8')).replace('const builtIn={};',()=> 'const builtIn='+JSON.stringify(packed)+';'));

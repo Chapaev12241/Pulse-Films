@@ -4,6 +4,7 @@ import {existsSync,readFileSync} from 'node:fs';
 import {extname} from 'node:path';
 import {createHash,timingSafeEqual} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
+const builtIn={};
 const SITE='https://pulse-films-mb-20261207.desyatnichenkoiosyf2.chatgpt.site';
 const MUSIC='https://pulse-vibe-music.desyatnichenkoiosyf2.chatgpt.site';
 const hop=new Set(['connection','keep-alive','proxy-authenticate','proxy-authorization','te','trailer','transfer-encoding','upgrade']);
@@ -25,10 +26,10 @@ export function createGateway({upstream=SITE,publicOrigin,musicOrigin=MUSIC,rela
    const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.ttf':'font/ttf','.woff2':'font/woff2','.woff':'font/woff','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'}[extname(name)];
    if(mime&&/^[a-zA-Z0-9_./-]+$/.test(name)&&!name.includes('..')&&!name.startsWith('/')){
     const file=new URL(name,staticRoot);
-    if(existsSync(file)){
-     let data=readFileSync(file);
+    if(builtIn[name]||existsSync(file)){
+     let data=builtIn[name]?Buffer.from(builtIn[name],'base64'):readFileSync(file);
      if(name==='account.js')data=Buffer.from(data.toString().replaceAll(MUSIC+'/api/avatar/','/pulse-avatar/'));
-     res.writeHead(200,{'Content-Type':mime,'Cache-Control':'no-cache'});return res.end(data);
+     res.writeHead(200,{'X-Pulse-UI':builtIn[name]?'packed':'disk','Content-Type':mime,'Cache-Control':'no-cache'});return res.end(data);
     }
    }
   }
