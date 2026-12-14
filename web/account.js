@@ -4,7 +4,31 @@ const accountDialog=document.createElement('dialog');accountDialog.id='accountDi
 document.body.append(accountDialog);accountDialog.querySelector('[aria-label="Закрыть аккаунт"]').onclick=()=>accountDialog.close();
 const accountButton=document.createElement('button');accountButton.className='profile';accountButton.id='accountOpen';accountButton.textContent='Войти';accountButton.setAttribute('aria-label','Аккаунт Pulse');$('#openSettings').before(accountButton);$('#openSettings').textContent='⚙';
 async function accountApi(path,options={}){const response=await fetch('/api/account/'+path,{credentials:'same-origin',...options,headers:{...(typeof options.body==='string'?{'Content-Type':'application/json'}:{}),...options.headers}});const data=await response.json();if(!response.ok)throw Error(data.error||'Не удалось подключиться');return data;}
-function paintAccount(node,p){node.replaceChildren();node.style.background=p?.color||'';if(p?.avatar&&p.avatar.startsWith('https://pulse-vibe-music.desyatnichenkoiosyf2.chatgpt.site/api/avatar/')){const img=document.createElement('img');img.src=p.avatar;img.alt='';img.style.cssText='width:100%;height:100%;object-fit:cover;border-radius:inherit';node.append(img);}else node.textContent=p?.emoji||p?.name?.[0]||'P';}
+function profilePhoto(value){
+ if(typeof value!=='string'||!value)return '';
+ const music='https://pulse-vibe-music.desyatnichenkoiosyf2.chatgpt.site';
+ try{
+  const u=new URL(value,music);
+  if(u.origin===location.origin&&u.pathname.startsWith('/pulse-avatar/'))return u.href;
+  if(u.origin!==music||!u.pathname.startsWith('/api/avatar/'))return '';
+  return location.hostname.endsWith('.onreza.app')?'/pulse-avatar/'+u.pathname.slice(12)+u.search:music+u.pathname+u.search;
+ }catch{return '';}
+}
+function paintAccount(node,p){
+ node.style.background=p?.color||'';
+ const fallback=p?.emoji||p?.name?.[0]||'P';
+ const src=profilePhoto(p?.avatar||pulseAccount?.user?.avatar);
+ node.textContent=fallback;
+ if(!src)return;
+ const img=new Image();img.alt='';img.referrerPolicy='no-referrer';
+ let retried=false;
+ img.onerror=()=>{
+  if(img.parentNode!==node)return;
+  if(retried){node.textContent=fallback;return;}
+  retried=true;setTimeout(()=>{if(img.parentNode===node)img.src=src;},2500);
+ };
+ node.replaceChildren(img);img.src=src;
+}
 function accountRender(){const member=!!pulseAccount;$('#accountGuest').hidden=member;$('#accountMember').hidden=!member;if(member){const p=pulseAccount.profile||pulseAccount.user;paintAccount(accountButton,p);paintAccount($('#accountAvatar'),p);text($('#accountDisplay'),p.name);text($('#accountMail'),pulseAccount.user.email);$('#profileName').value=p.name||'';$('#profileBio').value=p.bio||'';$('#profileColor').value=p.color||'#a59aff';$('#profileEmoji').value=p.emoji||'P';}else{accountButton.textContent='Войти';accountButton.style.background='';}}
 accountButton.onclick=()=>{accountRender();accountDialog.showModal();};
 $('#accountReset').onclick=()=>{accountMode='reset';accountChallenge=null;$('#accountCode').required=false;$('#accountNameRow').hidden=true;$('#accountCodeRow').hidden=true;text($('#accountSubmit'),'Отправить код восстановления');text($('#accountError'),'Укажи email и новый пароль. Затем подтверди код из письма.');};

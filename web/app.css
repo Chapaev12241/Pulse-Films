@@ -76,3 +76,7 @@ dialog#detailsDialog{width:min(740px,94vw);padding:0;background:#141519;overflow
 #seek::-moz-range-thumb{width:14px;height:14px;background:white;box-shadow:0 1px 5px #0009}
 #seekPreview{position:absolute;bottom:100%;transform:translateX(-50%);background:#101116ed;border:1px solid #ffffff24;color:white;border-radius:7px;padding:5px 9px;font:600 12px system-ui;pointer-events:none}
 .seek-row output{font-variant-numeric:tabular-nums}
+.top-actions #accountOpen:has(img){width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;border-radius:50%;padding:0}
+#accountAvatar{border-radius:50%;overflow:hidden;padding:0}
+#accountAvatar img,#accountOpen img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.hero.is-playing>video{display:block}
