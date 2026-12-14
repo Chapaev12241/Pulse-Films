@@ -123,7 +123,7 @@ async function officialTrailer(title){
  return value;
 }
 
-function limitMasterQuality(playlist,height){if(!height||!playlist.includes('#EXT-X-STREAM-INF:'))return playlist;const lines=playlist.split(/\r?\n/),result=[];for(let i=0;i<lines.length;i++){if(lines[i].startsWith('#EXT-X-STREAM-INF:')){const h=Number(lines[i].match(/RESOLUTION=\d+x(\d+)/)?.[1]);const pair=[lines[i]];while(i+1<lines.length){pair.push(lines[++i]);if(lines[i]&&!lines[i].startsWith('#'))break;}if(h===height)result.push(...pair);}else result.push(lines[i]);}return result.join('\n');}
+function limitMasterQuality(playlist,height){if(height==='best')height=Math.max(0,...Array.from(playlist.matchAll(/RESOLUTION=\d+x(\d+)/gi),m=>Number(m[1])));else height=Number(height);if(!height||!playlist.includes('#EXT-X-STREAM-INF:'))return playlist;const lines=playlist.split(/\r?\n/),result=[];for(let i=0;i<lines.length;i++){if(lines[i].startsWith('#EXT-X-STREAM-INF:')){const h=Number(lines[i].match(/RESOLUTION=\d+x(\d+)/)?.[1]);const pair=[lines[i]];while(i+1<lines.length){pair.push(lines[++i]);if(lines[i]&&!lines[i].startsWith('#'))break;}if(h===height)result.push(...pair);}else result.push(lines[i]);}return result.join('\n');}
 
 function b64(bytes){let s='';for(const b of new Uint8Array(bytes))s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 function unb64(s){return Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));}
@@ -159,7 +159,7 @@ export async function api(request,env,ctx){const accountResponse=await accountsA
   const headers={...(isBridgeURL(target.href,env)?{'X-Pinggy-No-Screen':'1',Authorization:'Bearer '+env.BRIDGE_TOKEN}:{}),'Referer':d.provider==='vk'?'https://vk.com/':d.provider==='rutube'?'https://rutube.ru/':'https://vimeo.com/'};if(request.headers.get('Range'))headers.Range=request.headers.get('Range');
   const r=await upstream(target.href,{method:request.method,headers});const ct=r.headers.get('Content-Type')||'';const responseHeaders={...cors,'Content-Type':ct||'application/octet-stream','Accept-Ranges':'bytes','Cache-Control':'private, max-age=300'};
   if(/mpegurl/i.test(ct)||/\.m3u8(?:[?#]|$)/i.test(target.href)){
-   const playlist=limitMasterQuality(await limitedText(r,2500000),Number(u.searchParams.get('quality')));if(!playlist.trimStart().startsWith('#EXTM3U'))throw Error('Источник вернул некорректный HLS-плейлист.');
+   const playlist=limitMasterQuality(await limitedText(r,2500000),u.searchParams.get('quality'));if(!playlist.trimStart().startsWith('#EXTM3U'))throw Error('Источник вернул некорректный HLS-плейлист.');
    const wrap=async value=>{const dest=publicURL(new URL(value,r.url||target).href);if(!mediaHost(dest.hostname)&&!isBridgeURL(dest.href,env))throw Error('В плейлисте указан неподдерживаемый CDN.');return '/api/stream?t='+await tokenFor({...d,url:dest.href},env.STREAM_SECRET);};
    const lines=await Promise.all(playlist.split(/\r?\n/).map(async line=>{if(line&&!line.startsWith('#'))return wrap(line.trim());const matches=[...line.matchAll(/URI="([^"]+)"/g)];for(const m of matches)line=line.replace(m[0],'URI="'+await wrap(m[1])+'"');return line;}));
    const body=lines.join('\n'),playlistHeaders={...responseHeaders,'Content-Type':'application/vnd.apple.mpegurl'};
