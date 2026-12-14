@@ -7,3 +7,6 @@ await writeFile('dist/.onreza/manifest.json',JSON.stringify(manifest,null,2));
 console.log('Pulse Films gateway built (no dependencies)');
 import {cp} from 'node:fs/promises';
 await cp('../../web','dist/web',{recursive:true});
+import {readFile} from 'node:fs/promises';
+const player=await readFile('dist/web/app.js','utf8');
+if(player.includes('hls.nextLoadLevel=value'))throw Error('Stale player with temporary quality selection');
